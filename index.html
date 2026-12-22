@@ -2051,9 +2051,16 @@ function ledgerDetailHTML(code, from, to, q, side, qm){
 }
 function wireStatementToggles(container){
   container.querySelectorAll('[data-stmt-toggle]').forEach(btn=>{
-    btn.addEventListener('click', ()=>{
+    btn.addEventListener('click', ev=>{
+      ev.stopPropagation();
       const row = document.getElementById('stmt-detail-'+btn.dataset.stmtToggle);
-      if(row) row.style.display = row.style.display==='none' ? '' : 'none';
+      if(!row) return;
+      const old = document.getElementById('abo-inv-popup'); if(old) old.remove();
+      const d = document.createElement('div'); d.id='abo-inv-popup';
+      d.style.cssText='position:fixed;inset:0;z-index:100001;background:rgba(4,32,42,.72);display:flex;align-items:center;justify-content:center;padding:18px';
+      d.innerHTML='<div style="background:#fff;color:#14313A;max-width:760px;width:100%;max-height:90vh;overflow:auto;border-radius:14px;border-top:6px solid #E8A33D;padding:26px 28px;box-shadow:0 30px 80px rgba(0,0,0,.45)"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px"><b style="font-size:20px">تفاصيل الفاتورة / المرتجع</b><button type="button" id="abo-inv-x" style="border:none;background:#06323E;color:#fff;border-radius:999px;padding:8px 18px;cursor:pointer;font-family:inherit">إغلاق</button></div>'+row.querySelector('td').innerHTML+'</div>';
+      document.body.appendChild(d);
+      d.addEventListener('click', e=>{ if(e.target===d || e.target.id==='abo-inv-x') d.remove(); });
     });
   });
 }
@@ -9102,7 +9109,7 @@ function viewWhReturns(){
   main.innerHTML = `<h2 class="view-title">مرتجعات المخازن</h2>
   <p class="view-sub">الأوردرات اللي المندوب علّمها «لم تُسلَّم» أو «مرتجع». اصدر إذن مرتجع لكل أوردر (بيتبعت إشعار للحسابات لعمل فاتورة المرتجع)، أو ارفض مع السبب لو الحالة غلط فيرجع للمبيعات.</p>
   ${can?`<div class="card">${dpPhoneField('accPhone','رقم واتساب الحسابات (اللي هيتبعت له إذن المرتجع PDF)')}</div>`:''}
-  <div class="card"><h3>🔔 بانتظار إذن مرتجع (${pend.length})</h3><div class="tbl-wrap"><table><thead><tr><th>اليوم</th><th>الأوردر</th><th>العميل</th><th>النوع</th><th>المندوب</th><th>البنود المرتجعة</th><th>السبب</th><th></th></tr></thead><tbody>
+  ${can&&pend.length?`<div class="card"><button class="btn" id="wr-all" type="button">✅ قبول الكل (${pend.length}) — إصدار أذون المرتجع كلها مرة واحدة</button></div>`:''}<div class="card"><h3>🔔 بانتظار إذن مرتجع (${pend.length})</h3><div class="tbl-wrap"><table><thead><tr><th>اليوم</th><th>الأوردر</th><th>العميل</th><th>النوع</th><th>المندوب</th><th>البنود المرتجعة</th><th>السبب</th><th></th></tr></thead><tbody>
   ${pend.map(p=>{ const d = p.o.dl, od = dpOrderData(p.o.no); return `<tr><td class="tabular">${dpD(p.b.date)}</td><td class="tabular">${esc(p.o.no)}</td><td>${esc(od.customer)}</td><td>${d.st==='return'?'مرتجع':'لم يُسلَّم'}</td><td>${esc(d.rep||'')}</td><td style="font-size:12.5px">${dlItemsTxt(d.items)}</td><td style="font-size:12.5px">${esc(d.reason||'')}</td>
   <td style="white-space:nowrap"><button class="btn secondary small" data-tr="${escA(p.o.no)}" type="button">🔎 تتبع</button>${can?`<button class="btn small" data-pm="${p.b.id}|${p.i}" type="button">📄 إصدار إذن مرتجع</button><button class="btn danger small" data-rj="${p.b.id}|${p.i}" type="button">❌ رفض</button>`:''}</td></tr>`; }).join('') || '<tr><td colspan="8" class="empty">لا توجد مرتجعات بانتظارك ✓</td></tr>'}
   </tbody></table></div></div>
@@ -9120,6 +9127,13 @@ function viewWhReturns(){
       dpLog(o, 'المخازن: إصدار إذن مرتجع '+o.dl.permit, dlItemsTxt(o.dl.items).replace(/<[^>]+>/g,''), 'wh'); save(); viewWhReturns();
       toast('صدر الإذن '+o.dl.permit+' ✓ — وإشعار للحسابات'); setTimeout(()=>dpSend(dlPermitDoc([{o}], 'إذن مرتجع '+o.dl.permit), dpCfg().accPhone), 300);
     }); });
+  if($('wr-all')) $('wr-all').onclick = ()=>{
+    dpAsk('قبول جماعي للمرتجعات', 'هتصدر أذون مرتجع لكل المرتجعات المنتظرة ('+pend.length+') مرة واحدة وتروح للحسابات لفوترتها بالجملة.', 'نعم، قبول الكل', ()=>{
+      const list=[];
+      pend.forEach(p=>{ const o=p.o; const n=(state.counters.dpPermit=(state.counters.dpPermit||0)+1); o.dl.permit='إذن-'+n; o.dl.wh='done'; o.dl.acc='wait'; o.dl.whBy=dpWho(); o.dl.whAt=new Date().toISOString(); dpLog(o,'المخازن: إصدار إذن مرتجع '+o.dl.permit+' (قبول جماعي)', dlItemsTxt(o.dl.items).replace(/<[^>]+>/g,''), 'wh'); list.push({o}); });
+      save(); viewWhReturns(); toast('صدرت '+list.length+' إذن مرتجع ✓ — وإشعار للحسابات');
+      setTimeout(()=>dpSend(dlPermitDoc(list,'أذون مرتجع جماعية'), dpCfg().accPhone),300);
+    }); };
   main.querySelectorAll('[data-rj]').forEach(x=>x.onclick = ()=>{ const {o} = pick(x.dataset.rj); dpReason('رفض إذن مرتجع الأوردر #'+o.no, v=>{ o.dl.wh = 'rejected'; o.dl.whReason = v; dpLog(o,'رفض المخازن لإذن المرتجع', v, 'wh'); save(); viewWhReturns(); toast('رجع للمبيعات'); }); });
 }
 /* ---------- الحسابات: فاتورة مرتجع ---------- */
@@ -9131,7 +9145,7 @@ function viewAccReturns(){
   dpArr().forEach(b=>b.orders.forEach((o,i)=>{ if(o.dl && o.dl.acc==='wait') pend.push({b,o,i}); else if(o.dl && o.dl.acc==='done') done.push({b,o,i}); }));
   main.innerHTML = `<h2 class="view-title">مرتجعات للفوترة</h2>
   <p class="view-sub">المرتجعات اللي المخازن أصدرت لها إذن. «إنشاء فاتورة مرتجع» بيفتح شاشة مرتجع المبيعات متعبّاة من الأوردر، وبعد الحفظ بيتقفل الإشعار تلقائيًا.</p>
-  ${can&&pend.length?`<div class="card"><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end"><div class="field" style="margin:0"><label>تاريخ فواتير المرتجع</label><input type="date" id="ar-d" value="${escA(AR_DATE||todayISO())}"></div><button class="btn secondary small" id="ar-all" type="button">تحديد الكل (${pend.length})</button><button class="btn secondary small" id="ar-none" type="button">إلغاء التحديد</button><button class="btn" id="ar-go" type="button">🧾 إنشاء المرتجعات المحددة بالجملة (${[...AR_SEL].filter(k=>pend.some(p=>p.b.id+'|'+p.i===k)).length}) وطباعتها</button></div><p style="margin:6px 0 0;font-size:13px;color:var(--ink-soft)">بيتعمل لكل أوردر فاتورة مرتجع بأسعار فاتورته الأصلية، وبيتعدّل أصل الفاتورة ويتطبع كله مع بعض. أي أوردر فيه مشكلة (سعر ناقص / كمية أكبر من المتاح) بيتسيب ويتذكر سببه.</p>${AR_MSG||''}</div>`:''}
+  ${can&&pend.length?`<div class="card"><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end"><div class="field" style="margin:0"><label>تاريخ فواتير المرتجع</label><input type="date" id="ar-d" value="${escA(AR_DATE||todayISO())}"></div><button class="btn secondary small" id="ar-all" type="button">تحديد الكل (${pend.length})</button><button class="btn secondary small" id="ar-none" type="button">إلغاء التحديد</button><button class="btn" id="ar-accept-all" type="button">✅ قبول الكل وفوترته (${pend.length})</button><button class="btn secondary" id="ar-go" type="button">🧾 إنشاء المرتجعات المحددة بالجملة (${[...AR_SEL].filter(k=>pend.some(p=>p.b.id+'|'+p.i===k)).length}) وطباعتها</button></div><p style="margin:6px 0 0;font-size:13px;color:var(--ink-soft)">بيتعمل لكل أوردر فاتورة مرتجع بأسعار فاتورته الأصلية، وبيتعدّل أصل الفاتورة ويتطبع كله مع بعض. أي أوردر فيه مشكلة (سعر ناقص / كمية أكبر من المتاح) بيتسيب ويتذكر سببه.</p>${AR_MSG||''}</div>`:''}
   <div class="card"><h3>🔔 بانتظار فاتورة مرتجع (${pend.length})</h3><div class="tbl-wrap"><table><thead><tr>${can?'<th></th>':''}<th>الإذن</th><th>الأوردر</th><th>العميل</th><th>الفاتورة الأصلية</th><th>البنود</th><th></th></tr></thead><tbody>
   ${pend.map(p=>{ const d=p.o.dl; return `<tr>${can?`<td><input type="checkbox" class="ar-ck" data-ar="${p.b.id}|${p.i}" ${AR_SEL.has(p.b.id+'|'+p.i)?'checked':''}></td>`:''}<td class="tabular">${esc(d.permit||'')}</td><td class="tabular">${esc(p.o.no)}</td><td>${esc(dpOrderData(p.o.no).customer)}</td><td class="tabular">${esc(p.o.inv||'')}</td><td style="font-size:12.5px">${dlItemsTxt(d.items)}</td>
   <td style="white-space:nowrap"><button class="btn secondary small" data-tr="${escA(p.o.no)}" type="button">🔎 تتبع</button>${can?`<button class="btn small" data-mk="${p.b.id}|${p.i}" type="button">🧾 إنشاء فاتورة مرتجع</button>`:''}</td></tr>`; }).join('') || '<tr><td colspan="6" class="empty">لا توجد مرتجعات بانتظارك ✓</td></tr>'}
@@ -9144,6 +9158,7 @@ function viewAccReturns(){
   if($('ar-d')) $('ar-d').addEventListener('change', e=>{ AR_DATE = e.target.value; });
   if($('ar-all')) $('ar-all').onclick = ()=>{ pend.forEach(p=>AR_SEL.add(p.b.id+'|'+p.i)); viewAccReturns(); };
   if($('ar-none')) $('ar-none').onclick = ()=>{ AR_SEL.clear(); viewAccReturns(); };
+  if($('ar-accept-all')) $('ar-accept-all').onclick = ()=>{ pend.forEach(p=>AR_SEL.add(p.b.id+'|'+p.i)); const g=$('ar-go'); if(g) g.click(); };
   if($('ar-go')) $('ar-go').onclick = ()=>{
     if(viewLevel('salesReturn')<2){ toast('ليس لديك صلاحية إنشاء مرتجع مبيعات — اطلبها من المالك', true); return; }
     const picks = pend.filter(p=>AR_SEL.has(p.b.id+'|'+p.i)); if(!picks.length){ toast('حدد مرتجعات الأول', true); return; }
