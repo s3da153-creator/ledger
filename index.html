@@ -14077,5 +14077,47 @@ VIEWS.ownerUsers = ownerView(viewOwnerUsers);
  setInterval(function(){ document.querySelectorAll('nav.side button.active').forEach(function(b){ b.style.setProperty('color','#06323E','important'); b.style.setProperty('opacity','1','important'); b.querySelectorAll('*').forEach(function(x){x.style.setProperty('color','#06323E','important');}); }); },700);
 })();
 </script>
+
+<script>
+/* Hero like agreed mockup (presentation only) */
+(function(){
+ var css=[
+ '#abo-hero{text-align:center;padding:26px 16px 8px}',
+ '#abo-hero img{width:132px;height:132px;object-fit:cover;border-radius:50%;border:3px solid #E8A33D;box-shadow:0 0 0 7px rgba(232,163,61,.16),0 0 55px rgba(232,163,61,.45);display:block;margin:0 auto 14px}',
+ '#abo-hero h2{font-size:46px;margin:0;color:#F7F3E8}',
+ 'html:not([data-theme="dark"]) #abo-hero h2{color:#06323E}',
+ '#abo-hero p{margin:6px 0 0;opacity:.85;font-size:17px}',
+ '#abo-hero .aw-line{width:280px;height:1px;background:linear-gradient(90deg,transparent,#E8A33D,transparent);margin:18px auto 4px}',
+ '#abo-side-brand{text-align:center;padding:14px 8px 10px;border-bottom:1px solid rgba(232,163,61,.40);margin-bottom:8px}',
+ '#abo-side-brand img{width:74px;height:74px;object-fit:cover;border-radius:50%;border:2px solid #E8A33D;box-shadow:0 0 28px rgba(232,163,61,.45);display:block;margin:0 auto 8px}',
+ '#abo-side-brand b{color:#F7F3E8;font-size:18px;display:block}',
+ '#abo-side-brand span{color:#A8C3C9;font-size:12.5px}'
+ ].join('\n');
+ function put(){
+   var st=document.getElementById('abo-hero-css');
+   if(!st){st=document.createElement('style');st.id='abo-hero-css';st.textContent=css;document.head.appendChild(st);}
+   var logo=document.querySelector('header.topbar h1 img');
+   var nav=document.querySelector('nav.side');
+   if(nav&&logo&&!document.getElementById('abo-side-brand')){
+     var d=document.createElement('div');d.id='abo-side-brand';
+     d.innerHTML='<img alt="Aboseada PRO" src="'+logo.src+'"><b dir="ltr">Aboseada PRO</b><span>نظام المحاسبة والإدارة</span>';
+     nav.insertBefore(d,nav.firstChild);
+   }
+   var main=document.querySelector('main'); if(!main) return;
+   var title=main.querySelector('h2.view-title');
+   var t=title?title.textContent.trim():'';
+   var isHome=(t.indexOf('الرئيسية')===0||t.indexOf('الإدارة المالية')===0||t==='');
+   var hero=document.getElementById('abo-hero');
+   if(isHome&&logo&&!hero){
+     var h=new Date().getHours();
+     var greet=(h<12?'صباح الخير':'مساء الخير');
+     hero=document.createElement('div');hero.id='abo-hero';
+     hero.innerHTML='<img alt="Aboseada PRO" src="'+logo.src+'"><h2>'+greet+'</h2><p>مرحباً بعودتك إلى نظامك المحاسبي المتكامل</p><div class="aw-line"></div>';
+     main.insertBefore(hero,main.firstChild);
+   } else if(!isHome&&hero){ hero.remove(); }
+ }
+ setInterval(put,900); put();
+})();
+</script>
 </body>
 </html>
