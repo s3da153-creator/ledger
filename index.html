@@ -509,6 +509,17 @@ header.topbar h1 img{border:2px solid rgba(232,163,61,.75)!important;border-radi
 #abo-welcome button:hover{filter:brightness(1.06)}
 @media(max-width:560px){#abo-welcome h1{font-size:36px}#abo-welcome .aw-logo{width:112px;height:112px}}
 @media (prefers-reduced-motion:reduce){body::before,#abo-welcome .aw-box{animation:none!important}}
+
+/* ===== v214 highest level + night toggle (presentation only) ===== */
+nav.side{background:linear-gradient(180deg,rgba(6,50,62,.97),rgba(4,42,53,.97))!important;border:1px solid rgba(232,163,61,.45)!important}
+nav.side button{color:#EAF4F5!important}
+nav.side button:hover{background:rgba(255,255,255,.09)!important;color:#fff!important}
+nav.side button.active{background:linear-gradient(90deg,#F6C746,#E8A33D)!important;color:#06323E!important;box-shadow:0 10px 26px rgba(232,163,61,.35)!important}
+nav.side .abo-ic{color:#F0B25C}
+nav.side button.active .abo-ic{color:#06323E}
+h2.view-title{font-size:32px!important}
+#abo-theme-btn{background:rgba(255,255,255,.12)!important;color:#F7F3E8!important;border:1px solid rgba(232,163,61,.65)!important;border-radius:999px!important;padding:8px 16px!important;font-weight:700;cursor:pointer;font-family:inherit}
+#abo-theme-btn:hover{background:rgba(232,163,61,.25)!important}
 @media (prefers-color-scheme: dark){
   :root:not([data-theme="light"]) body{background:radial-gradient(900px 420px at 85% -80px,rgba(232,163,61,.18),transparent 60%),linear-gradient(180deg,#071E26,#0B2229 60%)!important}
   :root:not([data-theme="light"]) nav.side{background:rgba(9,42,52,.92)!important}
@@ -13996,6 +14007,31 @@ VIEWS.ownerUsers = ownerView(viewOwnerUsers);
   });
  }
  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',show); else show();
+})();
+</script>
+
+<script>
+/* Night/day toggle per device (presentation only) */
+(function(){
+ function apply(t){
+   if(t==='dark'||t==='light') document.documentElement.setAttribute('data-theme',t);
+   var b=document.getElementById('abo-theme-btn');
+   if(b) b.textContent=(document.documentElement.getAttribute('data-theme')==='dark')?'الوضع النهاري':'الوضع الليلي';
+ }
+ try{ var saved=localStorage.getItem('abo-theme'); if(saved) apply(saved); }catch(e){}
+ function add(){
+   var bar=document.querySelector('header.topbar'); if(!bar||document.getElementById('abo-theme-btn')) return;
+   var b=document.createElement('button'); b.type='button'; b.id='abo-theme-btn';
+   b.textContent=(document.documentElement.getAttribute('data-theme')==='dark')?'الوضع النهاري':'الوضع الليلي';
+   b.addEventListener('click',function(){
+     var next=(document.documentElement.getAttribute('data-theme')==='dark')?'light':'dark';
+     try{localStorage.setItem('abo-theme',next);}catch(e){}
+     apply(next);
+   });
+   bar.appendChild(b);
+ }
+ if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',add); else add();
+ new MutationObserver(function(){add();}).observe(document.documentElement,{childList:true,subtree:true});
 })();
 </script>
 </body>
