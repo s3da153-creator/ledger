@@ -520,6 +520,22 @@ nav.side button.active .abo-ic{color:#06323E}
 h2.view-title{font-size:32px!important}
 #abo-theme-btn{background:rgba(255,255,255,.12)!important;color:#F7F3E8!important;border:1px solid rgba(232,163,61,.65)!important;border-radius:999px!important;padding:8px 16px!important;font-weight:700;cursor:pointer;font-family:inherit}
 #abo-theme-btn:hover{background:rgba(232,163,61,.25)!important}
+
+/* ===== v215 exactly like highest mockup (presentation only) ===== */
+html body nav.side button.active{background:linear-gradient(90deg,#F6C746,#E8A33D)!important;color:#06323E!important}
+html body .kpis .k{background:linear-gradient(135deg,rgba(255,255,255,.97),rgba(255,246,230,.94))!important;border:1px solid rgba(232,163,61,.55)!important;border-radius:16px!important;box-shadow:0 14px 32px rgba(6,50,62,.12)!important;color:#14313A!important}
+html body .kpis .k b{color:#0B5B6B!important;font-size:22px!important}
+html body .kpis .k span{color:#58707A!important}
+html[data-theme="dark"] body{background:radial-gradient(900px 420px at 85% -60px,rgba(232,163,61,.28),transparent 60%),radial-gradient(800px 500px at 0% 110%,rgba(14,124,134,.35),transparent 60%),linear-gradient(160deg,#042A35,#06323E 45%,#02181F)!important;color:#F7F3E8!important}
+html[data-theme="dark"] body .kpis .k,html[data-theme="dark"] body .card,html[data-theme="dark"] body .panel,html[data-theme="dark"] body .box{background:linear-gradient(135deg,rgba(10,54,66,.92),rgba(4,32,42,.94))!important;border:1px solid rgba(232,163,61,.50)!important;color:#F7F3E8!important;box-shadow:0 16px 38px rgba(0,0,0,.35)!important}
+html[data-theme="dark"] body .kpis .k b{color:#F0B25C!important}
+html[data-theme="dark"] body .kpis .k span,html[data-theme="dark"] body .view-sub,html[data-theme="dark"] body label{color:#A8C3C9!important}
+html[data-theme="dark"] body h2.view-title,html[data-theme="dark"] body .card h3{color:#F7F3E8!important}
+html[data-theme="dark"] body table{background:rgba(4,32,42,.55)!important;color:#EAF4F5!important}
+html[data-theme="dark"] body td{color:#EAF4F5!important;border-color:rgba(232,163,61,.22)!important}
+html[data-theme="dark"] body tbody tr:nth-child(even){background:rgba(255,255,255,.045)!important}
+html[data-theme="dark"] body tbody tr:hover{background:rgba(232,163,61,.10)!important}
+html[data-theme="dark"] body input,html[data-theme="dark"] body select,html[data-theme="dark"] body textarea{background:rgba(4,32,42,.85)!important;color:#F7F3E8!important;border-color:rgba(232,163,61,.45)!important}
 @media (prefers-color-scheme: dark){
   :root:not([data-theme="light"]) body{background:radial-gradient(900px 420px at 85% -80px,rgba(232,163,61,.18),transparent 60%),linear-gradient(180deg,#071E26,#0B2229 60%)!important}
   :root:not([data-theme="light"]) nav.side{background:rgba(9,42,52,.92)!important}
@@ -14032,6 +14048,7 @@ VIEWS.ownerUsers = ownerView(viewOwnerUsers);
  }
  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',add); else add();
  new MutationObserver(function(){add();}).observe(document.documentElement,{childList:true,subtree:true});
+ try{ new MutationObserver(function(){ var sv=localStorage.getItem('abo-theme'); if(sv && document.documentElement.getAttribute('data-theme')!==sv) apply(sv); }).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']}); }catch(e){}
 })();
 </script>
 </body>
