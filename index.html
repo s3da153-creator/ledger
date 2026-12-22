@@ -14074,6 +14074,7 @@ VIEWS.ownerUsers = ownerView(viewOwnerUsers);
  }
  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',put); else put();
  setInterval(put,1500);
+ setInterval(function(){ document.querySelectorAll('nav.side button.active').forEach(function(b){ b.style.setProperty('color','#06323E','important'); b.style.setProperty('opacity','1','important'); b.querySelectorAll('*').forEach(function(x){x.style.setProperty('color','#06323E','important');}); }); },700);
 })();
 </script>
 </body>
