@@ -452,6 +452,13 @@ table.tbl thead th,.layout table:not(.tbl):not(.pt) thead th{background:#0B5B6B!
 input:focus,select:focus,textarea:focus{outline-color:rgba(14,124,134,.40)!important}
 .login-box{border-top:5px solid #E89B3C!important;box-shadow:0 18px 44px rgba(4,42,53,.22)!important}
 ::-webkit-scrollbar-thumb{background:#8FB8BE!important}
+/* v211: readable module cards + nav icons */
+.mod-card{background:var(--surface)!important;color:var(--ink)!important}
+.mod-card .mod-t{color:#073B47!important}
+.mod-card .mod-s,.mod-card .mod-stat span{color:var(--ink-soft)!important;opacity:1!important}
+.mod-card .mod-stat b{color:var(--ink)!important}
+:root[data-theme="dark"] .mod-card .mod-t{color:#BFE3EA!important}
+
 
 </style></head>
 <body>
@@ -13906,7 +13913,7 @@ VIEWS.ownerUsers = ownerView(viewOwnerUsers);
  function run(){process(document.body);}
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',run);else run();
  var queued=false;
- new MutationObserver(function(){if(queued)return;queued=true;requestAnimationFrame(function(){queued=false;run();});})
+ new MutationObserver(function(){if(queued)return;queued=true;requestAnimationFrame(function(){queued=false;try{run();}catch(e){}});})
   .observe(document.documentElement,{childList:true,subtree:true});
 })();
 </script>
