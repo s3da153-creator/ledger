@@ -458,6 +458,44 @@ input:focus,select:focus,textarea:focus{outline-color:rgba(14,124,134,.40)!impor
 .mod-card .mod-s,.mod-card .mod-stat span{color:var(--ink-soft)!important;opacity:1!important}
 .mod-card .mod-stat b{color:var(--ink)!important}
 :root[data-theme="dark"] .mod-card .mod-t{color:#BFE3EA!important}
+/* ===== v212 luxury day/night identity (presentation only) ===== */
+body{background:radial-gradient(900px 420px at 85% -80px,rgba(232,163,61,.20),transparent 60%),radial-gradient(800px 500px at 0% 0%,rgba(14,124,134,.16),transparent 55%),linear-gradient(180deg,#F7F3E8 0,#EAF3F3 260px,#E7F1F2 100%)!important}
+header.topbar{background:radial-gradient(700px 260px at 88% -60px,rgba(232,163,61,.35),transparent 60%),radial-gradient(600px 240px at 10% 120%,rgba(87,188,201,.35),transparent 60%),linear-gradient(120deg,#042A35 0%,#06323E 45%,#0B5B6B 80%,#0E7C86 100%)!important;border-bottom:3px solid #E8A33D!important}
+header.topbar .btn{border-radius:999px!important;padding:7px 14px!important}
+nav.side{background:rgba(255,255,255,.88)!important;backdrop-filter:blur(8px);border:1px solid rgba(232,163,61,.45)!important;box-shadow:0 14px 34px rgba(6,50,62,.14)!important}
+nav.side button{color:#33565F!important}
+nav.side button:hover{background:#EAF3F3!important;color:#06323E!important}
+nav.side button.active{background:linear-gradient(90deg,#EAF3F3,#FFF6E6)!important;color:#0B5B6B!important;box-shadow:inset 4px 0 0 #E8A33D,0 6px 18px rgba(6,50,62,.12)!important}
+h2.view-title{border-inline-start:5px solid #E8A33D;padding-inline-start:12px}
+.card,.panel,.box,.widget{background:rgba(255,255,255,.92)!important;border:1px solid rgba(232,163,61,.40)!important;border-top:3px solid #E8A33D!important;border-radius:18px!important;box-shadow:0 14px 34px rgba(6,50,62,.10)!important}
+.mod-card{background:linear-gradient(135deg,rgba(255,255,255,.97),rgba(255,246,230,.92))!important;border:1px solid rgba(232,163,61,.55)!important;border-inline-start:6px solid #E8A33D!important;border-radius:20px!important;box-shadow:0 16px 38px rgba(6,50,62,.13)!important}
+.mod-card:hover{transform:translateY(-3px);box-shadow:0 22px 46px rgba(6,50,62,.18)!important}
+.mod-ico{width:84px;height:84px;border-radius:50%!important;display:inline-flex!important;align-items:center;justify-content:center;background:radial-gradient(circle at 35% 30%,#FFFFFF,#EAF3F3 55%,#F6E3BC)!important;border:3px solid #E8A33D!important;box-shadow:0 0 0 5px rgba(232,163,61,.18),0 12px 26px rgba(6,50,62,.16)!important;color:#0B5B6B!important}
+.mod-ico .abo-ic{width:38px;height:38px}
+.mod-t{font-size:28px!important}
+table.tbl thead th,.layout table:not(.tbl):not(.pt) thead th{background:linear-gradient(90deg,#06323E,#0B5B6B,#0E7C86)!important}
+table.tbl tbody tr:nth-child(even){background:#EEF5F5!important}
+.btn{border-radius:999px!important}
+.login-box{background:rgba(255,255,255,.94)!important;border:1px solid rgba(232,163,61,.55)!important;border-top:5px solid #E8A33D!important;border-radius:20px!important;box-shadow:0 24px 54px rgba(6,50,62,.24)!important}
+:root[data-theme="dark"] body{background:radial-gradient(900px 420px at 85% -80px,rgba(232,163,61,.18),transparent 60%),linear-gradient(180deg,#071E26,#0B2229 60%)!important}
+:root[data-theme="dark"] nav.side{background:rgba(9,42,52,.92)!important;border-color:rgba(232,163,61,.40)!important}
+:root[data-theme="dark"] nav.side button{color:#CFE8EC!important}
+:root[data-theme="dark"] nav.side button:hover{background:rgba(255,255,255,.08)!important;color:#fff!important}
+:root[data-theme="dark"] .card,:root[data-theme="dark"] .panel,:root[data-theme="dark"] .box,:root[data-theme="dark"] .widget{background:rgba(18,48,58,.92)!important}
+:root[data-theme="dark"] .mod-card{background:linear-gradient(135deg,rgba(10,54,66,.97),rgba(7,30,38,.95))!important;color:#EAF4F5!important}
+:root[data-theme="dark"] .mod-card .mod-t{color:#FFFFFF!important}
+:root[data-theme="dark"] .mod-card .mod-s,:root[data-theme="dark"] .mod-card .mod-stat span{color:#A8C3C9!important}
+:root[data-theme="dark"] .mod-card .mod-stat b{color:#EAF4F5!important}
+:root[data-theme="dark"] h2.view-title{color:#EAF4F5!important}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]) body{background:radial-gradient(900px 420px at 85% -80px,rgba(232,163,61,.18),transparent 60%),linear-gradient(180deg,#071E26,#0B2229 60%)!important}
+  :root:not([data-theme="light"]) nav.side{background:rgba(9,42,52,.92)!important}
+  :root:not([data-theme="light"]) nav.side button{color:#CFE8EC!important}
+  :root:not([data-theme="light"]) .card{background:rgba(18,48,58,.92)!important}
+  :root:not([data-theme="light"]) .mod-card{background:linear-gradient(135deg,rgba(10,54,66,.97),rgba(7,30,38,.95))!important;color:#EAF4F5!important}
+  :root:not([data-theme="light"]) .mod-card .mod-t{color:#FFFFFF!important}
+}
+
 
 
 </style></head>
