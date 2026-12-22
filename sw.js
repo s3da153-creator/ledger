@@ -1,5 +1,5 @@
 /* Aboseada PRO service worker: يفتح فورًا من الكاش ويتحدّث في الخلفية */
-const V = 'abo-v216';
+const V = 'abo-v217';
 const LIBS = /^https:\/\/(www\.gstatic\.com\/firebasejs|cdnjs\.cloudflare\.com\/ajax\/libs|fonts\.(googleapis|gstatic)\.com)\//;
 self.addEventListener('install', e=>{ self.skipWaiting(); });
 self.addEventListener('activate', e=>{ e.waitUntil((async()=>{ for(const k of await caches.keys()) if(k!==V) await caches.delete(k); await self.clients.claim(); })()); });
