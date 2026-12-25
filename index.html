@@ -12994,11 +12994,15 @@ function openInvoiceEditor(kind, key, id, after){
   const o = (()=>{ const inv = (state[key]||[]).find(x=>x.id===id); return inv ? {kind, key, ret:/Returns$/.test(key), inv} : null; })();
   if(!o){ toast('الفاتورة مش موجودة', true); return; }
   const inv = o.inv, isS = kind==='sale', ro = READONLY;
-  const D = { party:(isS?inv.customerName:inv.supplierName)||'', date:inv.date||'', ref:String(inv.ref||''), branch:inv.branch||'', orderNo:inv.orderNo||'', grn:(isS?inv.grn:inv.grnNo)||'', disc:Number(inv.discountAmount)||0,
+  const D = { party:(isS?inv.customerName:inv.supplierName)||'', date:inv.date||'', ref:String(inv.ref||''), branch:inv.branch||'', orderNo:inv.orderNo||'', grn:(isS?inv.grn:inv.grnNo)||'', disc:Number(inv.discountAmount)||0, pct:0,
     items:(inv.items||[]).map(t=>Object.assign({}, t)) };
   const eN = (state.entries.find(e=>e.id===inv.entryId)||{}).entryNo;
   const m = dpModal('', true);
   const gross = ()=> r2(D.items.reduce((s,t)=> s + (Number(t.qty)||0)*(Number(t.price)||0), 0));
+  /* v226: نسبة الخصم ثابتة للعرض فقط ومن تفاصيل العملاء (ثابت + شهري)، والقيمة تتحسب تلقائيًا */
+  const pctOf = ()=> isS ? (Number(customerTotalDiscount(D.party))||0) : 0;
+  const discOf = ()=> isS ? r2(gross() * pctOf() / 100) : 0;
+  const hasOffer = isS && ((inv.offers && inv.offers.length) || (Number(inv.varDiscount)||0) > 0);
   const draw = ()=>{
     const lbl = (isS?'فاتورة مبيعات':'فاتورة مشتريات') + (o.ret?' (مرتجع)':'');
     m.el.firstChild.innerHTML = `<h3 style="margin-top:0">${lbl} #${esc(D.ref)} — ${esc(isS?(inv.customerName||''):(inv.supplierName||''))}</h3>
@@ -13016,16 +13020,16 @@ function openInvoiceEditor(kind, key, id, after){
         <td>${ro?'':`<button class="btn danger small" data-x="${i}" type="button">✕</button>`}</td></tr>`).join('')}
       </tbody></table></div>
       ${ro?'':'<button class="btn secondary small" id="ie-add" type="button" style="margin:8px 0">➕ بند</button>'}
-      ${isS?`<div class="field"><label>الخصم (مبلغ)</label><input type="number" step="any" id="ie-disc" value="${D.disc}" ${ro?'disabled':''}></div>`:''}
-      <div class="sum-bar"><span>الإجمالي: <b class="tabular" id="ie-g">${fmt(gross())}</b></span>${isS?`<span>الصافي: <b class="tabular" id="ie-n">${fmt(r2(gross()-D.disc))}</b></span>`:''}</div>
+      ${isS?`<div class="grid3"><div class="field"><label>نسبة الخصم % (ثابتة — من تفاصيل العملاء)</label><input type="number" id="ie-pct" value="${pctOf()}" readonly disabled></div><div class="field"><label>قيمة الخصم (تتحسب تلقائيًا)</label><input type="number" id="ie-disc" value="${discOf()}" readonly disabled></div></div>${hasOffer?'<div class="msg" style="color:#B45309">⚠️ الفاتورة عليها عرض — قيمة الخصم هتتوزع ثابت/متغير بنفس النسبة بينهم</div>':''}`:''}
+      <div class="sum-bar"><span>الإجمالي: <b class="tabular" id="ie-g">${fmt(gross())}</b></span>${isS?`<span>نسبة الخصم: <b id="ie-pv">${pctOf()}%</b></span><span>قيمة الخصم: <b class="tabular" id="ie-dv">${fmt(discOf())}</b></span><span>الصافي: <b class="tabular" id="ie-n">${fmt(r2(gross()-discOf()))}</b></span>`:''}</div>
       <div id="ie-msg"></div>
       <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:10px"><button class="btn secondary" id="ie-x" type="button">إغلاق</button>${ro?'':'<button class="btn" id="ie-s" type="button">💾 حفظ التعديل</button>'}</div>`;
-    const upd = ()=>{ D.items.forEach((t,i)=>{ const c=$('ie-t'+i); if(c) c.textContent = fmt(r2((Number(t.qty)||0)*(Number(t.price)||0))); }); $('ie-g').textContent = fmt(gross()); if(isS) $('ie-n').textContent = fmt(r2(gross()-D.disc)); };
+    const upd = ()=>{ D.items.forEach((t,i)=>{ const c=$('ie-t'+i); if(c) c.textContent = fmt(r2((Number(t.qty)||0)*(Number(t.price)||0))); }); $('ie-g').textContent = fmt(gross()); if(isS){ D.pct = pctOf(); D.disc = discOf(); if($('ie-pct')) $('ie-pct').value = D.pct; if($('ie-disc')) $('ie-disc').value = D.disc; if($('ie-pv')) $('ie-pv').textContent = D.pct+'%'; if($('ie-dv')) $('ie-dv').textContent = fmt(D.disc); $('ie-n').textContent = fmt(r2(gross()-D.disc)); } };
     m.el.querySelectorAll('[data-f]').forEach(inp=> inp.addEventListener('input', ()=>{ const t = D.items[+inp.dataset.i], f = inp.dataset.f; t[f] = f==='item' ? inp.value : (inp.value===''?'':Number(inp.value)); upd(); }));
     m.el.querySelectorAll('[data-x]').forEach(b=> b.addEventListener('click', ()=>{ D.items.splice(+b.dataset.x,1); draw(); }));
-    const keep = ()=>{ D.party=$('ie-p').value.trim(); D.date=$('ie-d').value; D.ref=$('ie-r').value.trim(); if($('ie-g2')) D.grn=$('ie-g2').value.trim(); if(isS){ D.branch=$('ie-b').value; D.orderNo=$('ie-o').value.trim(); D.disc=Number($('ie-disc').value)||0; } };
+    const keep = ()=>{ D.party=$('ie-p').value.trim(); D.date=$('ie-d').value; D.ref=$('ie-r').value.trim(); if($('ie-g2')) D.grn=$('ie-g2').value.trim(); if(isS){ D.branch=$('ie-b').value; D.orderNo=$('ie-o').value.trim(); D.pct=pctOf(); D.disc=discOf(); } };
     ['ie-p','ie-d','ie-r','ie-b','ie-o','ie-g2'].forEach(x=>{ if($(x)) $(x).addEventListener('change', keep); });
-    if($('ie-disc')) $('ie-disc').addEventListener('input', ()=>{ D.disc = Number($('ie-disc').value)||0; upd(); });
+    if($('ie-p')) $('ie-p').addEventListener('input', ()=>{ D.party=$('ie-p').value.trim(); upd(); });
     if($('ie-add')) $('ie-add').onclick = ()=>{ keep(); D.items.push({item:'', qty:'', price:''}); draw(); };
     $('ie-x').onclick = m.close;
     if($('ie-grn')) $('ie-grn').onclick = ()=>{ const v = $('ie-g2').value.trim(); if(lockBlocked(inv.date)){ $('ie-msg').innerHTML = '<div class="msg err">⛔ التاريخ في فترة مقفولة</div>'; return; } if(isS) inv.grn = v; else inv.grnNo = v; D.grn = v; save(); toast(v?'اتحفظ رقم إذن الاستلام ✓':'اتمسح رقم إذن الاستلام'); if(typeof after==='function') after(); else render(); };
@@ -13036,7 +13040,7 @@ function openInvoiceEditor(kind, key, id, after){
       if(!D.date) return msg('اكتب التاريخ'); if(!D.ref) return msg('اكتب رقم الفاتورة');
       if(!items.length) return msg('لازم بند واحد على الأقل بكمية وسعر صحيحين');
       if(lockBlocked(inv.date||D.date) || lockBlocked(D.date)) return msg('⛔ التاريخ في فترة مقفولة (حتى '+esc(lockTo())+')');
-      const g = r2(items.reduce((s,t)=>s+t.total,0)), disc = isS ? r2(D.disc) : 0, net = r2(g-disc);
+      const g = r2(items.reduce((s,t)=>s+t.total,0)), pct = isS ? pctOf() : 0, disc = isS ? r2(g * pct / 100) : 0, net = r2(g-disc);
       if(net<=0) return msg('الصافي لازم يكون أكبر من صفر');
       if(isS && !o.ret && String(D.ref)!==String(inv.ref) && invoiceNoExists(D.ref)) return msg('رقم الفاتورة '+esc(D.ref)+' مستخدم قبل كده');
       const accs = isS ? customerAccounts() : supplierAccounts(), pn = String(D.party||'').trim().toLowerCase();
@@ -13054,7 +13058,7 @@ function openInvoiceEditor(kind, key, id, after){
       }
       if(isS && !o.ret && oldRef !== String(D.ref)) (state.salesReturns||[]).forEach(r=>{ if(!r.invId && r.origRef && String(r.origRef)===oldRef) r.origRef = String(D.ref); });
       inv.items = items; inv.date = D.date; inv.ref = D.ref; inv.total = net; if(!isS) inv.grnNo = D.grn;
-      if(isS){ inv.branch = D.branch; inv.orderNo = D.orderNo; inv.grn = D.grn; inv.gross = g; inv.discountAmount = disc; inv.fixedDiscount = disc; inv.varDiscount = 0; inv.discountPercent = g>0 ? r2(disc/g*100) : 0; }
+      if(isS){ inv.branch = D.branch; inv.orderNo = D.orderNo; inv.grn = D.grn; inv.gross = g; inv.discountAmount = disc; inv.discountPercent = pct; if(inv.fixedDiscount!=null || inv.varDiscount!=null){ const f0 = Number(inv.fixedDiscount)||0, v0 = Number(inv.varDiscount)||0, tt = f0+v0; inv.fixedDiscount = tt>0 ? r2(disc*f0/tt) : disc; inv.varDiscount = r2(disc-inv.fixedDiscount); } else { inv.fixedDiscount = disc; inv.varDiscount = 0; } }
       save(); m.close(); toast('اتحفظ التعديل في الفاتورة والقيد ✓'); if(typeof after==='function') after(); else render();
     };
   };
@@ -14089,7 +14093,12 @@ VIEWS.ownerUsers = ownerView(viewOwnerUsers);
  'html[data-theme="dark"] body .btn.secondary,html[data-theme="dark"] body .tool-btn{background:rgba(255,255,255,.10)!important;color:#F7F3E8!important;border:1px solid rgba(232,163,61,.45)!important}',
  'html[data-theme="dark"] body td,html[data-theme="dark"] body td *{color:#EAF4F5!important}',
  'html[data-theme="dark"] body .sum-bar{background:linear-gradient(135deg,rgba(10,54,66,.95),rgba(4,32,42,.96))!important;color:#F7F3E8!important;border:1px solid rgba(232,163,61,.45)!important}',
- 'html[data-theme="dark"] body .sum-bar *{color:#F7F3E8!important}'
+ 'html[data-theme="dark"] body .sum-bar *{color:#F7F3E8!important}',
+ 'html[data-theme="dark"] body table.tbl tr.row-open td,html[data-theme="dark"] body table.tbl tfoot td,html[data-theme="dark"] body table.tbl tr.row-total td,html[data-theme="dark"] body table tr.row-total td,html[data-theme="dark"] body table.tbl tr.grp-row td,html[data-theme="dark"] body table.tbl tr.grp-1 td,html[data-theme="dark"] body table.tbl tr.grp-2 td{background:linear-gradient(135deg,rgba(10,54,66,.95),rgba(4,32,42,.96))!important;color:#F7F3E8!important;border-color:rgba(232,163,61,.45)!important}',
+ 'html[data-theme="dark"] body summary{background:linear-gradient(135deg,rgba(10,54,66,.95),rgba(4,32,42,.96))!important;color:#F7F3E8!important;border:1px solid rgba(232,163,61,.45)!important}',
+ 'html[data-theme="dark"] body .tag{background:rgba(255,255,255,.10)!important;color:#F7F3E8!important;border-color:rgba(232,163,61,.45)!important}',
+ 'html[data-theme="dark"] body .totals-bar{background:linear-gradient(135deg,rgba(10,54,66,.95),rgba(4,32,42,.96))!important;color:#F7F3E8!important;border:1px solid rgba(232,163,61,.45)!important}',
+ 'html[data-theme="dark"] body table tbody tr:hover,html[data-theme="dark"] body table tbody tr:hover>td,html[data-theme="dark"] body table tfoot tr:hover>td{background:rgba(232,163,61,.18)!important}'
  ].join('\n');
  function put(){
    var st=document.getElementById('abo-luxury');
