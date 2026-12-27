@@ -2288,14 +2288,14 @@ function roleForEmail(em){ return em===FB_ADMIN_EMAIL ? 'admin' : em===FB_VIEWER
 function userEmail(un){ return String(un||'').toLowerCase().replace(/[^a-z0-9._-]/g,'') + '@ledger.app'; }
 window.__isOwner = false;
 async function roleForUser(u){
-  window.__isOwner = (u.email === FB_ADMIN_EMAIL); window.__whoEmail = u.email||'';
+  window.__isOwner = (u.email === FB_ADMIN_EMAIL); window.__whoEmail = u.email||''; window.__loginMethod = 'google';
   const r = roleForEmail(u.email); if(r){ try{ sessionStorage.setItem('who_role_name', r==='admin'?'المالك':'مشاهد'); sessionStorage.setItem('who_name', String(u.email||'').split('@')[0]); }catch(e){} return r; }
   try{
     const db = await getDb(); const un = String(u.email).split('@')[0];
     const d = await db.doc('users/'+un).get();
     if(!d.exists || d.data().disabled) return null;
     try{ sessionStorage.setItem('who_name', un); }catch(e){}
-    const dd = d.data();
+    const dd = d.data(); window.__loginMethod = dd.loginMethod==='nog' ? 'nog' : 'google';
     window.__perms = dd.perms ? dd.perms : (dd.role === 'editor' ? {'*':2} : {'*':1});
     return Object.keys(window.__perms).some(k=>window.__perms[k]===2) ? 'admin' : 'viewer';
   }catch(e){ console.error(e); return null; }
@@ -2320,9 +2320,11 @@ async function googleGmailStep(box){
       box(`<p style="font-size:15px;font-weight:700;margin:0 0 6px">الخطوة 1: تسجيل بحساب Google</p><div style="margin:0 0 12px"></div>
       <button class="btn" id="gg-go" type="button" style="width:100%">🔐 تسجيل الدخول بحساب Google</button>
       ${msg?`<div class="msg err" style="margin-top:10px;font-size:12.5px;line-height:1.8">${msg}</div>`:''}
-      <div style="margin-top:14px;text-align:center"><a href="#" id="gg-skip" style="font-size:12px;color:var(--ink-soft)">دخول المالك بدون جوجل</a></div>`);
+      <div style="margin-top:14px;text-align:center"><a href="#" id="gg-nog" style="font-size:13px;font-weight:700;color:var(--brand,#0B5B6B)">دخول باسم المستخدم بدون جوجل</a></div>
+      <div style="margin-top:10px;text-align:center"><a href="#" id="gg-skip" style="font-size:12px;color:var(--ink-soft)">دخول المالك بدون جوجل</a></div>`);
       document.getElementById('gg-go').addEventListener('click', go);
       const sk = document.getElementById('gg-skip'); if(sk) sk.addEventListener('click', e=>{ e.preventDefault(); try{ sessionStorage.setItem('g_skip','1'); }catch(x){} res(); });
+      const ng = document.getElementById('gg-nog'); if(ng) ng.addEventListener('click', e=>{ e.preventDefault(); try{ sessionStorage.setItem('g_skip','1'); }catch(x){} res(); });
     };
     const go = async()=>{
       let app2 = null;
@@ -2360,10 +2362,10 @@ function authenticate(){
     const u = await new Promise(r=>{ const un = _auth.onAuthStateChanged(x=>{ un(); r(x); }); });
     const gate = async(role)=>{
       let ok = false; try{ ok = !!sessionStorage.getItem('who_gmail_v'); }catch(e){}
-      if(!(ok || window.__isOwner)){
+      if(!(ok || window.__isOwner || window.__loginMethod==='nog')){
         try{ await _auth.signOut(); }catch(e){}
         try{ sessionStorage.removeItem('who_gmail'); sessionStorage.removeItem('g_skip'); }catch(e){}
-        box('<p class="msg err">لازم تسجّل الدخول بحساب Google الأول عشان تقدر تدخل البرنامج.</p><button class="btn" id="gg-re" type="button" style="width:100%;margin-top:10px">رجوع</button>');
+        box('<p class="msg err">حسابك مضبوط من المالك على الدخول بحساب Google الأول — ارجع وسجّل بجوجل قبل اسم المستخدم وكلمة السر.</p><button class="btn" id="gg-re" type="button" style="width:100%;margin-top:10px">رجوع</button>');
         document.getElementById('gg-re').addEventListener('click', ()=>location.reload()); return false;
       }
       let have = null; try{ have = JSON.parse(sessionStorage.getItem('who_loc')||'null'); }catch(e){}
@@ -2382,10 +2384,10 @@ function authenticate(){
     };
     const gateOld = async(role)=>{
       let ok = false; try{ ok = !!sessionStorage.getItem('who_gmail_v'); }catch(e){}
-      if(ok || window.__isOwner) return true;
+      if(ok || window.__isOwner || window.__loginMethod==='nog') return true;
       try{ await _auth.signOut(); }catch(e){}
       try{ sessionStorage.removeItem('who_gmail'); sessionStorage.removeItem('g_skip'); }catch(e){}
-      box('<p class="msg err">لازم تسجّل الدخول بحساب Google الأول عشان تقدر تدخل البرنامج.</p><button class="btn" id="gg-re" type="button" style="width:100%;margin-top:10px">رجوع</button>');
+      box('<p class="msg err">حسابك مضبوط من المالك على الدخول بحساب Google الأول — ارجع وسجّل بجوجل قبل اسم المستخدم وكلمة السر.</p><button class="btn" id="gg-re" type="button" style="width:100%;margin-top:10px">رجوع</button>');
       document.getElementById('gg-re').addEventListener('click', ()=>location.reload()); return false;
     };
     if(u){ const r = await roleForUser(u); if(r){ if(!(await gate(r))) return; ov.remove(); return resolve(r); } }
@@ -2404,7 +2406,7 @@ function authenticate(){
         try{ const cr = await _auth.signInWithEmailAndPassword(userEmail(_un), pw); role = await roleForUser(cr.user); if(!role){ await _auth.signOut(); } }
         catch(e){ if(e && e.code==='auth/network-request-failed') netErr = true; }
       } else {
-        for(const [em, r] of [[FB_ADMIN_EMAIL,'admin'],[FB_VIEWER_EMAIL,'viewer']]){
+        window.__loginMethod = 'google'; for(const [em, r] of [[FB_ADMIN_EMAIL,'admin'],[FB_VIEWER_EMAIL,'viewer']]){
           try{ const cr = await _auth.signInWithEmailAndPassword(em, pw); window.__isOwner = (em===FB_ADMIN_EMAIL); role = r; break; }
           catch(e){ if(e && e.code==='auth/network-request-failed') netErr = true; }
         }
@@ -13889,14 +13891,14 @@ async function loadUsers(){
   usersCache = snap.docs.map(d=>Object.assign({id:d.id}, d.data())).sort((a,b)=>(a.created||0)-(b.created||0));
   return usersCache;
 }
-async function createUserAccount(un, name, pw, perms){
+async function createUserAccount(un, name, pw, perms, loginMethod){
   const role = Object.keys(perms).some(k=>perms[k]===2) ? 'editor' : 'viewer';
   const cfg = firebase.app().options; let sec;
   try{ sec = firebase.app('sec'); }catch(e){ sec = firebase.initializeApp(cfg, 'sec'); }
   await sec.auth().createUserWithEmailAndPassword(userEmail(un), pw);
   await sec.auth().signOut();
   const db = await getDb();
-  await db.doc('users/'+un).set({name, role, perms, disabled:false, created:Date.now(), by:WHO||'المالك'});
+  await db.doc('users/'+un).set({name, role, perms, loginMethod: loginMethod==='nog'?'nog':'google', disabled:false, created:Date.now(), by:WHO||'المالك'});
   writeAudit({id:newLogId(), ts:Date.now(), kind:'edit', user:WHO||'المالك', role:ROLE, view:'ownerUsers', n:1, undoable:false, summary:`إضافة مستخدم: ${name} (${role==='editor'?'تعديل':'مشاهدة'})`, changes:[]});
 }
 
@@ -13940,11 +13942,12 @@ service cloud.firestore {
 }`;
 function viewOwnerUsers(){
   main.innerHTML = `<h2 class="view-title">المستخدمون <span class="tag">للمالك فقط</span></h2>
-  <p class="view-sub">ضيف مستخدم جديد باسم وكلمة سر خاصة بيه. هو بيدخل بكتابة اسم المستخدم وكلمة السر في شاشة الدخول. الدخول العادي (من غير اسم) لسه شغال زي ما هو.</p>
+  <p class="view-sub">ضيف مستخدم جديد باسم وكلمة سر خاصة بيه. هو بيدخل بكتابة اسم المستخدم وكلمة السر في شاشة الدخول، وإنت بتختار لكل مستخدم يدخل بحساب جوجل الأول ولا من غير جوجل. الدخول العادي (من غير اسم) لسه شغال زي ما هو.</p>
   <div class="card"><h3>إضافة مستخدم جديد</h3><div class="grid3">
     <div class="field"><label>الاسم (يظهر في السجل)</label><input type="text" id="us-name" placeholder="مثلًا: أحمد"></div>
     <div class="field"><label>اسم المستخدم للدخول (إنجليزي بدون مسافات)</label><input type="text" id="us-un" dir="ltr" placeholder="ahmed" autocomplete="off"></div>
     <div class="field"><label>كلمة السر (٦ حروف أو أرقام على الأقل)</label><input type="text" id="us-pw" dir="ltr" autocomplete="off"></div>
+    <div class="field"><label>طريقة الدخول</label><select id="us-lm"><option value="google">بحساب جوجل</option><option value="nog">من غير جوجل</option></select></div>
   </div><h4 style="margin:14px 0 8px">الصلاحيات (اختار لكل شاشة)</h4><div id="us-pm">${permMatrixHTML({'*':1})}</div><div id="us-m"></div><button class="btn" type="button" id="us-add" style="margin-top:10px">➕ إضافة المستخدم</button></div>
   <div class="card" id="pe-card" style="display:none"></div>
   <div class="card"><h3>المستخدمون الحاليون</h3><div id="us-list"><p class="view-sub">⏳ جاري التحميل...</p></div>
@@ -13953,23 +13956,28 @@ function viewOwnerUsers(){
   <pre dir="ltr" style="background:var(--bg);padding:10px;border-radius:8px;overflow:auto;font-size:12px">${esc(USER_RULES)}</pre></div>`;
   const draw = ()=>{
     const L = usersCache||[];
-    $('us-list').innerHTML = L.length ? `<table><thead><tr><th>الاسم</th><th>اسم المستخدم</th><th>الصلاحيات</th><th>الحالة</th><th></th></tr></thead><tbody>${L.map(u=>`<tr><td>${esc(u.name||'')}</td><td dir="ltr">${esc(u.id)}</td><td>${permSummary(u)}</td><td>${u.disabled?'<span class="tag">موقوف</span>':'نشط'}</td><td><button class="btn secondary small" data-pe="${escA(u.id)}" type="button">🔑 الصلاحيات</button> <button class="btn secondary small" data-tg="${escA(u.id)}" type="button">${u.disabled?'تفعيل':'إيقاف'}</button></td></tr>`).join('')}</tbody></table>` : '<p class="empty">لا يوجد مستخدمين إضافيين</p>';
+    $('us-list').innerHTML = L.length ? `<table><thead><tr><th>الاسم</th><th>اسم المستخدم</th><th>الصلاحيات</th><th>طريقة الدخول</th><th>الحالة</th><th></th></tr></thead><tbody>${L.map(u=>`<tr><td>${esc(u.name||'')}</td><td dir="ltr">${esc(u.id)}</td><td>${permSummary(u)}</td><td><select data-lm="${escA(u.id)}" style="font-size:12.5px"><option value="google"${u.loginMethod!=='nog'?' selected':''}>بحساب جوجل</option><option value="nog"${u.loginMethod==='nog'?' selected':''}>من غير جوجل</option></select></td><td>${u.disabled?'<span class="tag">موقوف</span>':'نشط'}</td><td><button class="btn secondary small" data-pe="${escA(u.id)}" type="button">🔑 الصلاحيات</button> <button class="btn secondary small" data-tg="${escA(u.id)}" type="button">${u.disabled?'تفعيل':'إيقاف'}</button></td></tr>`).join('')}</tbody></table>` : '<p class="empty">لا يوجد مستخدمين إضافيين</p>';
     $('us-list').querySelectorAll('[data-tg]').forEach(b=> b.addEventListener('click', async ()=>{
       const u = L.find(x=>x.id===b.dataset.tg); if(!u) return;
       try{ const db = await getDb(); await db.doc('users/'+u.id).set(Object.assign({}, u, {id:undefined, disabled:!u.disabled}) ); await loadUsers(); draw(); }catch(e){ console.error(e); toast('فشل التحديث', true); }
     }));
     bindEdit();
+    $('us-list').querySelectorAll('[data-lm]').forEach(sel=> sel.addEventListener('change', async ()=>{
+      const u = L.find(x=>x.id===sel.dataset.lm); if(!u) return;
+      try{ const db = await getDb(); await db.doc('users/'+u.id).set(Object.assign({}, u, {id:undefined, loginMethod:sel.value})); u.loginMethod = sel.value; toast('تم حفظ طريقة الدخول — بتتطبق عند دخول المستخدم الجاي'); }
+      catch(e){ console.error(e); toast('فشل الحفظ', true); draw(); }
+    }));
   };
   const bindEdit = ()=> $('us-list').querySelectorAll('[data-pe]').forEach(b=> b.addEventListener('click', ()=>{
     const u = (usersCache||[]).find(x=>x.id===b.dataset.pe); if(!u) return;
     const c = $('pe-card'); c.style.display = '';
-    c.innerHTML = `<h3>صلاحيات ${esc(u.name||u.id)} <small dir="ltr" style="color:var(--ink-soft)">(${esc(u.id)})</small></h3><div id="pe-m">${permMatrixHTML(permsOfUser(u))}</div><div id="pe-msg"></div>
+    c.innerHTML = `<h3>صلاحيات ${esc(u.name||u.id)} <small dir="ltr" style="color:var(--ink-soft)">(${esc(u.id)})</small></h3><div class="field" style="max-width:280px;margin-bottom:12px"><label>طريقة الدخول</label><select id="pe-lm"><option value="google"${u.loginMethod!=='nog'?' selected':''}>بحساب جوجل</option><option value="nog"${u.loginMethod==='nog'?' selected':''}>من غير جوجل</option></select></div><div id="pe-m">${permMatrixHTML(permsOfUser(u))}</div><div id="pe-msg"></div>
       <div style="display:flex;gap:8px;margin-top:12px"><button class="btn" type="button" id="pe-save">💾 حفظ الصلاحيات</button><button class="btn secondary" type="button" id="pe-x">إلغاء</button></div>`;
     bindMatrix($('pe-m')); c.scrollIntoView({behavior:'smooth', block:'center'});
     $('pe-x').addEventListener('click', ()=>{ c.style.display = 'none'; });
     $('pe-save').addEventListener('click', async ()=>{
       const P = collectPerms($('pe-m')), role = Object.values(P).includes(2) ? 'editor' : 'viewer';
-      try{ const db = await getDb(); await db.doc('users/'+u.id).set(Object.assign({}, u, {id:undefined, perms:P, role})); await loadUsers(); draw(); c.style.display = 'none'; toast('تم حفظ الصلاحيات — بتتطبق عند دخول المستخدم الجاي'); }
+      try{ const db = await getDb(); await db.doc('users/'+u.id).set(Object.assign({}, u, {id:undefined, perms:P, role, loginMethod:$('pe-lm').value})); await loadUsers(); draw(); c.style.display = 'none'; toast('تم حفظ الصلاحيات — بتتطبق عند دخول المستخدم الجاي'); }
       catch(e){ console.error(e); $('pe-msg').innerHTML = '<div class="msg err" style="margin-top:8px">فشل الحفظ</div>'; }
     });
   }));
@@ -13980,7 +13988,7 @@ function viewOwnerUsers(){
     if(err){ m.innerHTML = `<div class="msg err" style="margin-top:8px">${err}</div>`; return; }
     $('us-add').disabled = true; m.innerHTML = '<div class="msg" style="margin-top:8px">جاري الإنشاء...</div>';
     try{
-      await createUserAccount(un, name, pw, perms);
+      await createUserAccount(un, name, pw, perms, $('us-lm').value);
       m.innerHTML = `<div class="msg ok" style="margin-top:8px">تم ✓ — ادّي المستخدم: اسم المستخدم <b dir="ltr">${esc(un)}</b> وكلمة السر اللي كتبتها.</div>`;
       $('us-name').value = $('us-un').value = $('us-pw').value = ''; await load();
     }catch(e){
