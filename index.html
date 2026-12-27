@@ -12999,8 +12999,11 @@ function openInvoiceEditor(kind, key, id, after){
   const eN = (state.entries.find(e=>e.id===inv.entryId)||{}).entryNo;
   const m = dpModal('', true);
   const gross = ()=> r2(D.items.reduce((s,t)=> s + (Number(t.qty)||0)*(Number(t.price)||0), 0));
-  /* v226: نسبة الخصم ثابتة للعرض فقط ومن تفاصيل العملاء (ثابت + شهري)، والقيمة تتحسب تلقائيًا */
-  const pctOf = ()=> isS ? (Number(customerTotalDiscount(D.party))||0) : 0;
+  /* v226: نسبة خصم الفاتورة ثابتة للعرض فقط ومن تفاصيل العملاء (ثابت + شهري)، والقيمة تتحسب تلقائيًا.
+     v227: المرتجعات بس — النسبة تتاخد من تفاصيل العملاء وتبقى قابلة للتعديل يدويًا */
+  const retPctEdit = isS && o.ret;
+  if(isS) D.pct = Number(customerTotalDiscount(D.party))||0;
+  const pctOf = ()=> !isS ? 0 : retPctEdit ? (Number(D.pct)||0) : (Number(customerTotalDiscount(D.party))||0);
   const discOf = ()=> isS ? r2(gross() * pctOf() / 100) : 0;
   const hasOffer = isS && ((inv.offers && inv.offers.length) || (Number(inv.varDiscount)||0) > 0);
   const draw = ()=>{
@@ -13020,16 +13023,17 @@ function openInvoiceEditor(kind, key, id, after){
         <td>${ro?'':`<button class="btn danger small" data-x="${i}" type="button">✕</button>`}</td></tr>`).join('')}
       </tbody></table></div>
       ${ro?'':'<button class="btn secondary small" id="ie-add" type="button" style="margin:8px 0">➕ بند</button>'}
-      ${isS?`<div class="grid3"><div class="field"><label>نسبة الخصم % (ثابتة — من تفاصيل العملاء)</label><input type="number" id="ie-pct" value="${pctOf()}" readonly disabled></div><div class="field"><label>قيمة الخصم (تتحسب تلقائيًا)</label><input type="number" id="ie-disc" value="${discOf()}" readonly disabled></div></div>${hasOffer?'<div class="msg" style="color:#B45309">⚠️ الفاتورة عليها عرض — قيمة الخصم هتتوزع ثابت/متغير بنفس النسبة بينهم</div>':''}`:''}
+      ${isS?`<div class="grid3"><div class="field"><label>${retPctEdit?'نسبة الخصم % (من تفاصيل العملاء — قابلة للتعديل)':'نسبة الخصم % (ثابتة — من تفاصيل العملاء)'}</label><input type="number" step="any" min="0" id="ie-pct" value="${pctOf()}" ${retPctEdit?(ro?'disabled':''):'readonly disabled'}></div><div class="field"><label>قيمة الخصم (تتحسب تلقائيًا)</label><input type="number" id="ie-disc" value="${discOf()}" readonly disabled></div></div>${hasOffer?'<div class="msg" style="color:#B45309">⚠️ '+(o.ret?'المرتجع عليه عرض':'الفاتورة عليها عرض')+' — قيمة الخصم هتتوزع ثابت/متغير بنفس النسبة بينهم</div>':''}`:''}
       <div class="sum-bar"><span>الإجمالي: <b class="tabular" id="ie-g">${fmt(gross())}</b></span>${isS?`<span>نسبة الخصم: <b id="ie-pv">${pctOf()}%</b></span><span>قيمة الخصم: <b class="tabular" id="ie-dv">${fmt(discOf())}</b></span><span>الصافي: <b class="tabular" id="ie-n">${fmt(r2(gross()-discOf()))}</b></span>`:''}</div>
       <div id="ie-msg"></div>
       <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:10px"><button class="btn secondary" id="ie-x" type="button">إغلاق</button>${ro?'':'<button class="btn" id="ie-s" type="button">💾 حفظ التعديل</button>'}</div>`;
-    const upd = ()=>{ D.items.forEach((t,i)=>{ const c=$('ie-t'+i); if(c) c.textContent = fmt(r2((Number(t.qty)||0)*(Number(t.price)||0))); }); $('ie-g').textContent = fmt(gross()); if(isS){ D.pct = pctOf(); D.disc = discOf(); if($('ie-pct')) $('ie-pct').value = D.pct; if($('ie-disc')) $('ie-disc').value = D.disc; if($('ie-pv')) $('ie-pv').textContent = D.pct+'%'; if($('ie-dv')) $('ie-dv').textContent = fmt(D.disc); $('ie-n').textContent = fmt(r2(gross()-D.disc)); } };
+    const upd = ()=>{ D.items.forEach((t,i)=>{ const c=$('ie-t'+i); if(c) c.textContent = fmt(r2((Number(t.qty)||0)*(Number(t.price)||0))); }); $('ie-g').textContent = fmt(gross()); if(isS){ D.pct = pctOf(); D.disc = discOf(); if($('ie-pct') && !retPctEdit) $('ie-pct').value = D.pct; if($('ie-disc')) $('ie-disc').value = D.disc; if($('ie-pv')) $('ie-pv').textContent = D.pct+'%'; if($('ie-dv')) $('ie-dv').textContent = fmt(D.disc); $('ie-n').textContent = fmt(r2(gross()-D.disc)); } };
     m.el.querySelectorAll('[data-f]').forEach(inp=> inp.addEventListener('input', ()=>{ const t = D.items[+inp.dataset.i], f = inp.dataset.f; t[f] = f==='item' ? inp.value : (inp.value===''?'':Number(inp.value)); upd(); }));
     m.el.querySelectorAll('[data-x]').forEach(b=> b.addEventListener('click', ()=>{ D.items.splice(+b.dataset.x,1); draw(); }));
     const keep = ()=>{ D.party=$('ie-p').value.trim(); D.date=$('ie-d').value; D.ref=$('ie-r').value.trim(); if($('ie-g2')) D.grn=$('ie-g2').value.trim(); if(isS){ D.branch=$('ie-b').value; D.orderNo=$('ie-o').value.trim(); D.pct=pctOf(); D.disc=discOf(); } };
     ['ie-p','ie-d','ie-r','ie-b','ie-o','ie-g2'].forEach(x=>{ if($(x)) $(x).addEventListener('change', keep); });
-    if($('ie-p')) $('ie-p').addEventListener('input', ()=>{ D.party=$('ie-p').value.trim(); upd(); });
+    if(retPctEdit && $('ie-pct')) $('ie-pct').addEventListener('input', ()=>{ D.pct = $('ie-pct').value==='' ? '' : Number($('ie-pct').value); upd(); });
+    if($('ie-p')) $('ie-p').addEventListener('input', ()=>{ D.party=$('ie-p').value.trim(); if(retPctEdit){ D.pct = Number(customerTotalDiscount(D.party))||0; if($('ie-pct')) $('ie-pct').value = D.pct; } upd(); });
     if($('ie-add')) $('ie-add').onclick = ()=>{ keep(); D.items.push({item:'', qty:'', price:''}); draw(); };
     $('ie-x').onclick = m.close;
     if($('ie-grn')) $('ie-grn').onclick = ()=>{ const v = $('ie-g2').value.trim(); if(lockBlocked(inv.date)){ $('ie-msg').innerHTML = '<div class="msg err">⛔ التاريخ في فترة مقفولة</div>'; return; } if(isS) inv.grn = v; else inv.grnNo = v; D.grn = v; save(); toast(v?'اتحفظ رقم إذن الاستلام ✓':'اتمسح رقم إذن الاستلام'); if(typeof after==='function') after(); else render(); };
@@ -13041,6 +13045,7 @@ function openInvoiceEditor(kind, key, id, after){
       if(!items.length) return msg('لازم بند واحد على الأقل بكمية وسعر صحيحين');
       if(lockBlocked(inv.date||D.date) || lockBlocked(D.date)) return msg('⛔ التاريخ في فترة مقفولة (حتى '+esc(lockTo())+')');
       const g = r2(items.reduce((s,t)=>s+t.total,0)), pct = isS ? pctOf() : 0, disc = isS ? r2(g * pct / 100) : 0, net = r2(g-disc);
+      if(retPctEdit && (pct<0 || pct>=100)) return msg('نسبة الخصم لازم تكون من صفر لأقل من 100%');
       if(net<=0) return msg('الصافي لازم يكون أكبر من صفر');
       if(isS && !o.ret && String(D.ref)!==String(inv.ref) && invoiceNoExists(D.ref)) return msg('رقم الفاتورة '+esc(D.ref)+' مستخدم قبل كده');
       const accs = isS ? customerAccounts() : supplierAccounts(), pn = String(D.party||'').trim().toLowerCase();
